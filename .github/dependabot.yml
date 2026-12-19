@@ -10,11 +10,11 @@ updates:
       actions:
         patterns: ["*"]
 
-  # The vendored PyMarkdown tree, pinned in src/vendor-requirements.txt.
+  # The vendored code, pinned in src/vendor-requirements.txt.
   # Dependabot only edits the pins, so the smoke test that compares them
   # with _vendor/NOTICE fails on its pull requests until the tree is
   # rebuilt on the branch:
-  #   python3 src/refresh_vendor.py --requirements src/vendor-requirements.txt
+  #   python3 src/refresh_vendored_code.py --requirements src/vendor-requirements.txt
   # One group, because the pins are installed and vendored together.
   - package-ecosystem: pip
     directory: /src
@@ -26,6 +26,6 @@ updates:
     ignore:
       # 0.9.41 and 0.9.42 report md029 on correctly numbered ordered lists
       # (https://github.com/jackdewinter/pymarkdown/issues/1756, and
-      # test_pipe_in_ordered_item_keeps_numbering in tests/run_smoke.py).
+      # test_pipe_in_ordered_item_keeps_numbering in tests/run_smoke_suite.py).
       - dependency-name: pymarkdownlnt
         versions: ["0.9.41", "0.9.42"]

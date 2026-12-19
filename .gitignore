@@ -15,6 +15,6 @@
 __pycache__/
 *.py[cod]
 
-# refresh_vendor.py staging / swap-backup trees
+# refresh_vendored_code.py staging / swap-backup trees
 src/_vendor.new/
 src/_vendor.old/

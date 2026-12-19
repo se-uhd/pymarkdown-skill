@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# sync_to_skill.sh --target <skill-scripts-dir>
+# sync-linter.sh --target <skill-scripts-dir>
 #
 # Propagate the canonical pymarkdown-skill files into a target skill's
-# scripts/ directory. Refuses to run if the target has no schema_checks.py
+# scripts/ directory. Refuses to run if the target has no check_schema.py
 # (the marker that this is a skill). The sync set is hardcoded below;
 # .syncignore lists the files each skill owns, and the script refuses to
 # run if the two sets ever overlap (it does not consult .syncignore
@@ -11,17 +11,18 @@ set -euo pipefail
 
 usage() {
     cat >&2 <<EOF
-usage: sync_to_skill.sh --target <skill-scripts-dir>
+usage: sync-linter.sh --target <skill-scripts-dir>
 
 Replaces in the target:
   lint_markdown.py
-  refresh_vendor.py
+  fix_markdown.py
+  refresh_vendored_code.py
   check_baseline.py
   _vendor/
   bundled_licenses/
 
 Preserves in the target (listed in .syncignore):
-  schema_checks.py
+  check_schema.py
   lint_markdown.yaml
   tests/
 
@@ -50,11 +51,11 @@ upstream="$(cd "$here/.." && pwd)"
 src="$upstream/src"
 
 if [[ ! -d "$target" ]]; then
-    echo "sync_to_skill.sh: target does not exist: $target" >&2
+    echo "sync-linter.sh: target does not exist: $target" >&2
     exit 2
 fi
-if [[ ! -f "$target/schema_checks.py" ]]; then
-    echo "sync_to_skill.sh: $target has no schema_checks.py" >&2
+if [[ ! -f "$target/check_schema.py" ]]; then
+    echo "sync-linter.sh: $target has no check_schema.py" >&2
     echo "(refusing to sync into a directory that is not a skill)" >&2
     exit 2
 fi
@@ -62,7 +63,7 @@ fi
 # Hardcoded sync set. Each entry is a path under src/ that gets force-
 # replaced in the target. Adding to this list requires updating .syncignore
 # at the same time (the consistency check below enforces this).
-sync_files=(lint_markdown.py refresh_vendor.py check_baseline.py)
+sync_files=(lint_markdown.py fix_markdown.py refresh_vendored_code.py check_baseline.py)
 sync_dirs=(_vendor bundled_licenses)
 
 # Consistency check: nothing being synced may also be marked
@@ -74,7 +75,7 @@ if [[ -f "$syncignore" ]]; then
     for entry in "${sync_files[@]}" "${sync_dirs[@]}"; do
         if grep -Fxq "$entry"  "$syncignore" 2>/dev/null \
         || grep -Fxq "$entry/" "$syncignore" 2>/dev/null; then
-            echo "sync_to_skill.sh: inconsistency:" >&2
+            echo "sync-linter.sh: inconsistency:" >&2
             echo "  '$entry' is in the sync set but also in .syncignore" >&2
             exit 2
         fi
@@ -87,7 +88,7 @@ if [[ -f "$syncignore" ]]; then
         [[ -z "$line" || "$line" == \#* ]] && continue
         for d in "${sync_dirs[@]}"; do
             if [[ "$line" == "$d/"?* ]]; then
-                echo "sync_to_skill.sh: inconsistency:" >&2
+                echo "sync-linter.sh: inconsistency:" >&2
                 echo "  '$line' in .syncignore is nested under synced" \
                      "directory '$d/' and would be destroyed" >&2
                 exit 2
@@ -98,17 +99,17 @@ fi
 
 # Verify every sync source exists before touching the target: the copy
 # phase deletes target directories first, so a missing source (e.g. an
-# interrupted refresh_vendor.py leaving no _vendor/) must abort while
+# interrupted refresh_vendored_code.py leaving no _vendor/) must abort while
 # the target is still intact.
 for f in "${sync_files[@]}"; do
     if [[ ! -f "$src/$f" ]]; then
-        echo "sync_to_skill.sh: missing source file: $src/$f" >&2
+        echo "sync-linter.sh: missing source file: $src/$f" >&2
         exit 2
     fi
 done
 for d in "${sync_dirs[@]}"; do
     if [[ ! -d "$src/$d" ]]; then
-        echo "sync_to_skill.sh: missing source directory: $src/$d" >&2
+        echo "sync-linter.sh: missing source directory: $src/$d" >&2
         exit 2
     fi
 done
@@ -124,7 +125,7 @@ for d in "${sync_dirs[@]}"; do
     cp -R "$src/$d" "$target/$d"
     # cp -R also copies any bytecode caches the upstream working tree
     # accumulated from local runs; consuming skills must get the same
-    # pycache-free tree refresh_vendor.py produces.
+    # pycache-free tree refresh_vendored_code.py produces.
     find "$target/$d" -name '__pycache__' -type d -prune -exec rm -rf {} +
     find "$target/$d" -name '*.py[co]' -type f -delete
 done
@@ -146,7 +147,7 @@ if [[ -n "$toplevel" && "$toplevel" -ef "$upstream" ]]; then
     if [[ "$sha" != unknown ]] \
     && [[ -n "$(git -C "$upstream" status --porcelain 2>/dev/null)" ]]; then
         sha="${sha}-dirty"
-        echo "sync_to_skill.sh: warning: upstream working tree has" \
+        echo "sync-linter.sh: warning: upstream working tree has" \
              "uncommitted changes; stamping ${sha:0:12}...-dirty" >&2
     fi
 else

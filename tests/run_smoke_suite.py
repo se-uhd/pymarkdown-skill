@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""run_smoke.py: pymarkdown-skill upstream smoke tests.
+"""run_smoke_suite.py: pymarkdown-skill upstream smoke tests.
 
-Exercises the canonical lint_markdown.py, check_baseline.py, and
-refresh_vendor.py via subprocess. refresh_vendor.py runs only as far as
+Exercises the canonical lint_markdown.py, fix_markdown.py,
+check_baseline.py, and refresh_vendored_code.py via subprocess.
+refresh_vendored_code.py runs only as far as
 its --help and argument checks, because the full vendoring flow needs
 the network. Instead, a static check confirms that the pins in
-vendor-requirements.txt match the vendored tree. Skill-specific schema
-checks are covered in each consuming skill's own test suite.
+vendor-requirements.txt match the vendored code. Each consuming skill
+covers its schema check in its own test suite.
 
 Exit codes
 ----------
@@ -22,16 +23,18 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SRC = HERE.parent / "src"
 LINT = SRC / "lint_markdown.py"
+FIX = SRC / "fix_markdown.py"
 CHECK_BASELINE = SRC / "check_baseline.py"
 DEFAULT_YAML = SRC / "lint_markdown.default.yaml"
-REFRESH_VENDOR = SRC / "refresh_vendor.py"
+REFRESH_VENDORED_CODE = SRC / "refresh_vendored_code.py"
 VENDOR_REQUIREMENTS = SRC / "vendor-requirements.txt"
 VENDOR_NOTICE = SRC / "_vendor" / "NOTICE"
 
 
-def run_lint(md_path, extra=()):
-    """Invoke lint_markdown.py via subprocess; return (rc, stdout, stderr)."""
-    cmd = [sys.executable, str(LINT), "--config", str(DEFAULT_YAML),
+def run_lint(md_path, extra=(), script=LINT):
+    """Invoke lint_markdown.py, or another script with its command line,
+    via subprocess; return (rc, stdout, stderr)."""
+    cmd = [sys.executable, str(script), "--config", str(DEFAULT_YAML),
            *extra, str(md_path)]
     r = subprocess.run(cmd, capture_output=True, text=True)
     return r.returncode, r.stdout, r.stderr
@@ -86,15 +89,35 @@ def test_pymarkdown_rule_fires():
         assert "md009" in out, f"expected md009; got:\n{out}"
 
 
-def test_fix_mode_normalizes():
+def test_fix_markdown_normalizes():
     with tempfile.TemporaryDirectory() as d:
         p = Path(d) / "fixable.md"
         p.write_text("# Heading\n\nLine with trailing space.   \n",
                      encoding="utf-8")
-        rc, _, _ = run_lint(p, extra=("--fix",))
+        rc, _, err = run_lint(p, script=FIX)
         # After fix the file is clean.
-        assert rc == 0
+        assert rc == 0, err
         assert "   \n" not in p.read_text(encoding="utf-8")
+
+
+def test_fix_markdown_reports_what_remains():
+    with tempfile.TemporaryDirectory() as d:
+        p = Path(d) / "unfixable.md"
+        p.write_text("# Heading\n\nA paragraph.   \n\n```text\ncode\n",
+                     encoding="utf-8")
+        rc, out, _ = run_lint(p, script=FIX)
+        # The fix removes the trailing spaces, and the unclosed fence
+        # remains.
+        assert rc == 1, out
+        assert "unclosed-fence" in out and "md009" not in out, out
+
+
+def test_lint_markdown_rejects_fix_option():
+    with tempfile.TemporaryDirectory() as d:
+        p = Path(d) / "x.md"
+        p.write_text("# Heading\n", encoding="utf-8")
+        rc, _, _ = run_lint(p, extra=("--fix",))
+        assert rc == 2, f"expected 2 for an unknown option, got {rc}"
 
 
 # --- pre-pass ---
@@ -369,18 +392,18 @@ def test_config_can_reenable_md060():
             assert "md060" in r.stdout, f"{section}: opt-in ignored"
 
 
-# --- schema_checks integration ---
+# --- check_schema integration ---
 
-def test_schema_checks_loaded_when_present():
+def test_check_schema_loaded_when_present():
     with tempfile.TemporaryDirectory() as d:
         d = Path(d)
-        # Stage a sibling lint_markdown.py + schema_checks.py + _vendor link
+        # Stage a sibling lint_markdown.py + check_schema.py + _vendor link
         # so the lint script picks up the schema module.
         staging = d / "scripts"
         staging.mkdir()
-        (staging / "schema_checks.py").write_text(
+        (staging / "check_schema.py").write_text(
             'SKILL_NAME = "fixture"\n'
-            'def schema_findings(text, path):\n'
+            'def check_schema(text, path):\n'
             '    return [(1, "fixture-rule", "fixture finding")]\n',
             encoding="utf-8",
         )
@@ -401,12 +424,12 @@ def test_schema_checks_loaded_when_present():
         assert "fixture finding" in r.stdout
 
 
-def test_runs_without_schema_checks():
+def test_runs_without_check_schema():
     with tempfile.TemporaryDirectory() as d:
         p = Path(d) / "x.md"
         p.write_text("# Heading\n", encoding="utf-8")
         rc, _, _ = run_lint(p)
-        # Upstream src/ has no schema_checks.py; lint should still run.
+        # Upstream src/ has no check_schema.py; lint should still run.
         assert rc == 0
 
 
@@ -528,22 +551,22 @@ def test_check_baseline_missing_pyyaml_exits_2():
         assert "Traceback" not in r.stderr, r.stderr
 
 
-# --- refresh_vendor ---
+# --- refresh_vendored_code ---
 
-def test_refresh_vendor_help():
+def test_refresh_vendored_code_help():
     r = subprocess.run(
-        [sys.executable, str(REFRESH_VENDOR), "--help"],
+        [sys.executable, str(REFRESH_VENDORED_CODE), "--help"],
         capture_output=True, text=True,
     )
     assert r.returncode == 0
     assert "Refresh the vendored" in r.stdout
 
 
-def test_refresh_vendor_missing_requirements_exits_2():
+def test_refresh_vendored_code_missing_requirements_exits_2():
     with tempfile.TemporaryDirectory() as d:
         absent = Path(d) / "absent-requirements.txt"
         r = subprocess.run(
-            [sys.executable, str(REFRESH_VENDOR), "--requirements",
+            [sys.executable, str(REFRESH_VENDORED_CODE), "--requirements",
              str(absent)],
             capture_output=True, text=True,
         )
@@ -587,7 +610,7 @@ def read_notice_packages():
 
 def test_vendor_requirements_match_notice():
     # Dependabot bumps the pins in vendor-requirements.txt but cannot
-    # rebuild _vendor/, so the two disagree until refresh_vendor.py runs
+    # rebuild _vendor/, so the two disagree until refresh_vendored_code.py runs
     # on the pull request branch. NOTICE records what is vendored.
     pinned = read_pins()
     vendored = read_notice_packages()
@@ -595,13 +618,13 @@ def test_vendor_requirements_match_notice():
         "vendor-requirements.txt and _vendor/NOTICE disagree\n"
         f"  pinned:   {sorted(set(pinned.items()) - set(vendored.items()))}\n"
         f"  vendored: {sorted(set(vendored.items()) - set(pinned.items()))}\n"
-        "rebuild with: python3 src/refresh_vendor.py --requirements "
+        "rebuild with: python3 src/refresh_vendored_code.py --requirements "
         "src/vendor-requirements.txt"
     )
 
 
 def test_notice_leaves_out_installer_tools():
-    # The venv that refresh_vendor.py installs into also holds pip, and
+    # The venv that refresh_vendored_code.py installs into also holds pip, and
     # pip 26 ships no top_level.txt, so a refresh on Python 3.15 recorded
     # it in NOTICE and pinned it as if it were vendored.
     installers = {"pip", "setuptools", "wheel"}
@@ -631,7 +654,11 @@ if __name__ == "__main__":
         ("test_vendored_tree_loads", test_vendored_tree_loads),
         ("test_clean_file_passes", test_clean_file_passes),
         ("test_pymarkdown_rule_fires", test_pymarkdown_rule_fires),
-        ("test_fix_mode_normalizes", test_fix_mode_normalizes),
+        ("test_fix_markdown_normalizes", test_fix_markdown_normalizes),
+        ("test_fix_markdown_reports_what_remains",
+         test_fix_markdown_reports_what_remains),
+        ("test_lint_markdown_rejects_fix_option",
+         test_lint_markdown_rejects_fix_option),
         ("test_pre_pass_crlf", test_pre_pass_crlf),
         ("test_pre_pass_unclosed_fence", test_pre_pass_unclosed_fence),
         ("test_pre_pass_unclosed_frontmatter",
@@ -665,9 +692,9 @@ if __name__ == "__main__":
         ("test_config_can_reenable_md060", test_config_can_reenable_md060),
         ("test_pipe_in_ordered_item_keeps_numbering",
          test_pipe_in_ordered_item_keeps_numbering),
-        ("test_schema_checks_loaded_when_present",
-         test_schema_checks_loaded_when_present),
-        ("test_runs_without_schema_checks", test_runs_without_schema_checks),
+        ("test_check_schema_loaded_when_present",
+         test_check_schema_loaded_when_present),
+        ("test_runs_without_check_schema", test_runs_without_check_schema),
         ("test_check_baseline_default_yaml_passes",
          test_check_baseline_default_yaml_passes),
         ("test_check_baseline_flags_missing_disable",
@@ -681,9 +708,9 @@ if __name__ == "__main__":
         ("test_check_baseline_help", test_check_baseline_help),
         ("test_check_baseline_missing_pyyaml_exits_2",
          test_check_baseline_missing_pyyaml_exits_2),
-        ("test_refresh_vendor_help", test_refresh_vendor_help),
-        ("test_refresh_vendor_missing_requirements_exits_2",
-         test_refresh_vendor_missing_requirements_exits_2),
+        ("test_refresh_vendored_code_help", test_refresh_vendored_code_help),
+        ("test_refresh_vendored_code_missing_requirements_exits_2",
+         test_refresh_vendored_code_missing_requirements_exits_2),
         ("test_vendor_requirements_match_notice",
          test_vendor_requirements_match_notice),
         ("test_notice_leaves_out_installer_tools",

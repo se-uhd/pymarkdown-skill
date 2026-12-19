@@ -1,4 +1,4 @@
-name: smoke
+name: run smoke suite
 
 on:
   push:
@@ -6,11 +6,11 @@ on:
   pull_request:
 
 jobs:
-  smoke:
+  run-smoke-suite:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
           python-version: '3.15'
-      - run: python3 tests/run_smoke.py
+      - run: python3 tests/run_smoke_suite.py

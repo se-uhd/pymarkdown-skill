@@ -1,7 +1,24 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 - 2026-12-20
 
+- The scripts are named by a verb and its object, as in the consuming
+  skills: `sync/sync_to_skill.sh` is `sync/sync-linter.sh`,
+  `src/refresh_vendor.py` is `src/refresh_vendored_code.py`, and
+  `tests/run_smoke.py` is `tests/run_smoke_suite.py`. The workflow is
+  `run-smoke-suite.yml` with the job `run-smoke-suite`. A call of an
+  old name fails like a call of any unknown name.
+- `fix_markdown.py` replaces `lint_markdown.py --fix`. It applies the
+  auto-fixes in place and then lints the file, with the options, the
+  output, and the exit codes of `lint_markdown.py`, which no longer
+  accepts `--fix`. The sync copies the new script.
+- A consuming skill provides `check_schema.py` with
+  `check_schema(text, path)` in place of `schema_checks.py` with
+  `schema_findings(text, path)`. The sync refuses a target without
+  `check_schema.py`.
+- The docstrings, the README, the comments, and the error message of a
+  missing `_vendor/` say "vendored code" where they said "vendored
+  tree".
 - `refresh_vendor.py` leaves pip, setuptools, and wheel out of
   `_vendor/NOTICE` and `src/vendor-requirements.txt`. The pip of Python
   3.15 ships no `top_level.txt`, so a refresh there recorded pip as
