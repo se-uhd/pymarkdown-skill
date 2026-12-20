@@ -326,8 +326,8 @@ def main() -> int:
     )
     source = parser.add_mutually_exclusive_group()
     source.add_argument(
-        "--version", default="pymarkdownlnt",
-        help="package spec to install (default: pymarkdownlnt latest)",
+        "--version", metavar="SPEC", default="pymarkdownlnt",
+        help="requirement specifier to install (default: pymarkdownlnt latest)",
     )
     source.add_argument(
         "--requirements", metavar="FILE",

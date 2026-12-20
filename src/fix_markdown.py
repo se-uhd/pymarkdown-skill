@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """fix_markdown.py [--config PATH] <path>
 
-Apply the auto-fixable rules of the vendored PyMarkdown tree to a Markdown
-file in place, then lint the file as `lint_markdown.py` does, so that the
-output lists the findings that the fix could not remove. The script takes
-the options of `lint_markdown.py`, which it imports, and prints the same
-output with the same exit codes.
+Apply the auto-fixable rules of the vendored code of PyMarkdown to a
+Markdown file in place, then lint the file as `lint_markdown.py` does, so
+that the output lists the findings that the fix could not remove. The
+script takes the options of `lint_markdown.py`, which it imports, and
+prints the same output with the same exit codes.
 
 CLI
 ---

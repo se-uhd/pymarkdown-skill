@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.0 - 2026-12-20
+
+- The docstring of `fix_markdown.py` says "vendored code" in place of
+  "vendored tree".
+- The help of `refresh_vendored_code.py` shows `--version SPEC`, as the
+  docstring does, in place of `--version VERSION`. It calls the value a
+  requirement specifier, which is the term of pip, in place of a package
+  spec.
+
 ## 0.4.0 - 2026-12-20
 
 - The scripts are named by a verb and its object, as in the consuming
