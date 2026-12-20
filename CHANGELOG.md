@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.1 - 2026-12-20
 
 - The vendored code has PyYAML 6.0.5 and wcwidth 0.9.6 in place of
   PyYAML 6.0.3 and wcwidth 0.9.4.
