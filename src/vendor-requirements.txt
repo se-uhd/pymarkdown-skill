@@ -6,7 +6,7 @@ application_file_scanner==0.6.4
 application_properties==0.9.3
 Columnar==1.4.1
 py-walk==0.3.3
-pyjson5==2.0.1
+pyjson5==2.1.0
 pymarkdownlnt==0.9.40
 PyYAML==6.0.5
 sly==0.5
