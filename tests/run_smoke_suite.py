@@ -358,7 +358,7 @@ def test_wrapper_disables_md060_without_config():
 def test_pipe_in_ordered_item_keeps_numbering():
     with tempfile.TemporaryDirectory() as d:
         p = Path(d) / "list.md"
-        # With markdown-tables, pymarkdown 0.9.41 and 0.9.42 report md029
+        # With markdown-tables, pymarkdown 0.9.41 to 0.9.43 report md029
         # on a loose ordered list in which an item after the first contains
         # a pipe, even inside a code span, and --fix inserts a second
         # number into that item (jackdewinter/pymarkdown#1756). 0.9.40 is

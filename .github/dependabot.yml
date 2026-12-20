@@ -24,8 +24,8 @@ updates:
       vendored:
         patterns: ["*"]
     ignore:
-      # 0.9.41 and 0.9.42 report md029 on correctly numbered ordered lists
+      # 0.9.41 to 0.9.43 report md029 on correctly numbered ordered lists
       # (https://github.com/jackdewinter/pymarkdown/issues/1756, and
       # test_pipe_in_ordered_item_keeps_numbering in tests/run_smoke_suite.py).
       - dependency-name: pymarkdownlnt
-        versions: ["0.9.41", "0.9.42"]
+        versions: ["0.9.41", "0.9.42", "0.9.43"]
