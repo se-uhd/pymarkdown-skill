@@ -4,6 +4,8 @@
 
 - The vendored code has PyYAML 6.0.5 and wcwidth 0.9.6 in place of
   PyYAML 6.0.3 and wcwidth 0.9.4.
+- The pin and the license record name pyjson5 2.1.0. The vendored code
+  still replaces pyjson5 with the stdlib shim, so no code changes.
 - PyMarkdown stays at 0.9.40. Like 0.9.41 and 0.9.42, 0.9.43 reports
   md029 on some correctly numbered ordered lists
   ([pymarkdown#1756](https://github.com/jackdewinter/pymarkdown/issues/1756)),
